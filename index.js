@@ -5,7 +5,8 @@ import makeWASocket, {
   downloadContentFromMessage,
   downloadMediaMessage,
   getContentType,
-  fetchLatestBaileysVersion
+    fetchLatestBaileysVersion,
+  normalizeMessageContent
 } from '@whiskeysockets/baileys'
 import pino from 'pino'
 import QRCode from 'qrcode'
@@ -785,7 +786,10 @@ async function connect() {
 
       cacheMessage(message)
 
-      const incomingVO = findViewOnceMedia(message.message)
+      const normalizedMsg = normalizeMessageContent(message.message)
+const incomingVO = normalizedMsg
+  ? findViewOnceMedia(normalizedMsg)
+  : findViewOnceMedia(message.message)
       if (!message.key?.fromMe && incomingVO) {
         if (settings.autoViewOnce) {
           await saveIncomingViewOnceToSelf(sock, message)
