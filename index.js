@@ -786,7 +786,7 @@ async function connect() {
       cacheMessage(message)
 
       const incomingVO = findViewOnceMedia(message.message)
-      if (!message.key?.fromMe && incomingVO && mediaHasDownloadKeys(incomingVO.media)) {
+      if (!message.key?.fromMe && incomingVO) {
         if (settings.autoViewOnce) {
           await saveIncomingViewOnceToSelf(sock, message)
         } else {
