@@ -9,6 +9,7 @@ import makeWASocket, {
 } from '@qadeer-xtech/stablebail'
 import pino from 'pino'
 import fs from 'node:fs'
+
 import path from 'node:path'
 
 const AUTH_DIR = './auth_info'
@@ -222,6 +223,7 @@ async function connect() {
     logger,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
+        browser: ['Business', 'Chrome', '1.0.0'],
     getMessage: async (key) => messageCache.get(key?.id) || undefined
   })
 
