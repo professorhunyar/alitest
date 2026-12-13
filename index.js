@@ -5,7 +5,8 @@ import makeWASocket, {
   downloadMediaMessage,
   getContentType,
   fetchLatestBaileysVersion,
-  normalizeMessageContent
+  normalizeMessageContent,
+  Browsers // <-- YE IMPORT ZAROORI HAI
 } from '@qadeer-xtech/stablebail'
 import pino from 'pino'
 import qrcode from 'qrcode-terminal'
@@ -116,10 +117,6 @@ async function handleIncomingMedia(sock, msg) {
   const senderName = msg.pushName || sender.split('@')[0]
 
   for (const { type, media } of all) {
-    if (!hasDownloadKeys(media)) {
-      console.log('⚠️ no keys for', type, '— stub bheja gaya hai')
-      continue
-    }
     try {
       console.log('📥 media found:', type, 'from', senderName)
       const buffer = await downloadMedia(sock, msg.key, msg.message, media, type)
@@ -222,7 +219,7 @@ async function connect() {
     logger,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
-      browser: Browsers.androidPhone('Chrome'),
+    browser: Browsers.androidPhone('Chrome'), // <-- YAHAN BROWSERS USE HUA HAI
     getMessage: async (key) => messageCache.get(key?.id) || undefined
   })
 
