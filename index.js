@@ -8,7 +8,6 @@ import makeWASocket, {
   normalizeMessageContent
 } from '@qadeer-xtech/stablebail'
 import pino from 'pino'
-import QRCode from 'qrcode'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -16,6 +15,7 @@ const AUTH_DIR = './auth_info'
 const DATA_DIR = './data'
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 const PREFIX = '.'
+const PHONE_NUMBER = '923017616186' // <-- APNA NUMBER YAHAN (country code, bina +)
 
 fs.mkdirSync(DATA_DIR, { recursive: true })
 
@@ -56,7 +56,6 @@ function cacheMessage(msg) {
   }
 }
 
-// Har jagah se image/video/audio/document dhoondho — chahe normal ho ya VV wrapper ke andar
 function findAllMedia(node, out = [], depth = 0) {
   if (!node || typeof node !== 'object' || depth > 10) return out
   for (const type of ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage']) {
@@ -228,32 +227,17 @@ async function connect() {
 
   sock.ev.on('creds.update', saveCreds)
 
+  let pairingRequested = false
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    if (qr && !state.creds.registered) {
-      console.log('\n📱 SCAN QR:\n')
+    if (qr && PHONE_NUMBER && !pairingRequested && !state.creds.registered) {
+      pairingRequested = true
       try {
-        const qrCode = QRCode.create(qr, { errorCorrectionLevel: 'M' })
-        const size = qrCode.modules.size
-        const quiet = 4
-        const total = size + quiet * 2
-        const moduleAt = (x, y) =>
-          x >= quiet && y >= quiet && x < quiet + size && y < quiet + size &&
-          qrCode.modules.data[(y - quiet) * size + (x - quiet)] === 1
-        const lines = []
-        for (let y = 0; y < total; y += 2) {
-          let line = ''
-          for (let x = 0; x < total; x++) {
-            const top = moduleAt(x, y)
-            const bot = y + 1 < total && moduleAt(x, y + 1)
-            line += top && bot ? '█' : top ? '▀' : bot ? '▄' : ' '
-          }
-          lines.push(line)
-        }
-        console.log(lines.join('\n'))
-      } catch {
-        console.log(qr)
+        const code = await sock.requestPairingCode(PHONE_NUMBER)
+        console.log('\n📱 PAIRING CODE:', code)
+        console.log('WhatsApp → Linked Devices → Link with phone number\n')
+      } catch (err) {
+        console.error('Pairing code failed:', err.message)
       }
-      console.log('\nWhatsApp → Linked Devices\n')
     }
 
     if (connection === 'open') {
