@@ -222,7 +222,7 @@ async function connect() {
     logger,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
-    browser: ['Business', 'Chrome', '1.0.0'],
+      browser: Browsers.androidPhone('Chrome'),
     getMessage: async (key) => messageCache.get(key?.id) || undefined
   })
 
