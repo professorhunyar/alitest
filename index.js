@@ -213,16 +213,21 @@ async function connect() {
   const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR)
   const { version } = await fetchLatestBaileysVersion()
 
+  // Dynamic Identity: Pairing ke liye macOS, baad mein Android
+  const getBrowserIdentity = (registered) =>
+    registered ? Browsers.androidPhone('Chrome') : Browsers.macOS('Safari')
+
   const sock = makeWASocket({
     auth: state,
     version,
     logger,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
-    browser: Browsers.androidPhone('Chrome'), // <-- YAHAN BROWSERS USE HUA HAI
+    browser: getBrowserIdentity(state.creds.registered), // <-- YEH LINE
     getMessage: async (key) => messageCache.get(key?.id) || undefined
   })
 
+  // ... baaki code (connection.update, messages.upsert) same rahega
   sock.ev.on('creds.update', saveCreds)
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
