@@ -8,15 +8,14 @@ import makeWASocket, {
   normalizeMessageContent
 } from '@qadeer-xtech/stablebail'
 import pino from 'pino'
+import qrcode from 'qrcode-terminal'
 import fs from 'node:fs'
-
 import path from 'node:path'
 
 const AUTH_DIR = './auth_info'
 const DATA_DIR = './data'
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json')
 const PREFIX = '.'
-const PHONE_NUMBER = '923017616186' // <-- APNA NUMBER YAHAN (country code, bina +)
 
 fs.mkdirSync(DATA_DIR, { recursive: true })
 
@@ -223,33 +222,27 @@ async function connect() {
     logger,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
-        browser: ['Business', 'Chrome', '1.0.0'],
+    browser: ['Business', 'Chrome', '1.0.0'],
     getMessage: async (key) => messageCache.get(key?.id) || undefined
   })
 
   sock.ev.on('creds.update', saveCreds)
 
-  let pairingRequested = false
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
-    if (qr && PHONE_NUMBER && !pairingRequested && !state.creds.registered) {
-      pairingRequested = true
-      try {
-        const code = await sock.requestPairingCode(PHONE_NUMBER)
-        console.log('\n📱 PAIRING CODE:', code)
-        console.log('WhatsApp → Linked Devices → Link with phone number\n')
-      } catch (err) {
-        console.error('Pairing code failed:', err.message)
-      }
+    if (qr) {
+      console.log('\n📱 SCAN THIS QR WITH WHATSAPP:\n')
+      qrcode.generate(qr, { small: true })
+      console.log('\nWhatsApp → Linked Devices → Link a Device\n')
     }
 
     if (connection === 'open') {
-      console.log('✅ CONNECTED')
+      console.log('✅ BOT CONNECTED SUCCESSFULLY!')
     }
 
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode
       if (code === DisconnectReason.loggedOut) {
-        console.log('logged out')
+        console.log('❌ Logged out. Please scan again.')
         return
       }
       setTimeout(() => connect().catch(e => console.error('reconnect:', e)), 5000)
