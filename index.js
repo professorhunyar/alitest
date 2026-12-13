@@ -5,8 +5,7 @@ import makeWASocket, {
   downloadMediaMessage,
   getContentType,
   fetchLatestBaileysVersion,
-  normalizeMessageContent,
-  Browsers
+  normalizeMessageContent
 } from '@qadeer-xtech/stablebail'
 import pino from 'pino'
 import QRCode from 'qrcode'
@@ -41,7 +40,10 @@ function getSelfJid(sock) {
 
 async function sendToSelf(sock, content) {
   const jid = getSelfJid(sock)
-  if (!jid) { console.log('❌ self jid missing'); return }
+  if (!jid) {
+    console.log('❌ self jid missing')
+    return
+  }
   await sock.sendMessage(jid, content)
 }
 
@@ -85,7 +87,12 @@ async function downloadMedia(sock, key, msg, media, type) {
   }
   if (key) {
     try {
-      const buf = await downloadMediaMessage({ key, message: msgForDl, messageTimestamp: Date.now() }, 'buffer', {}, { reuploadRequest: sock.updateMediaMessage })
+      const buf = await downloadMediaMessage(
+        { key, message: msgForDl, messageTimestamp: Date.now() },
+        'buffer',
+        {},
+        { reuploadRequest: sock.updateMediaMessage }
+      )
       if (Buffer.isBuffer(buf) && buf.length) return buf
     } catch {}
   }
@@ -120,9 +127,11 @@ async function handleIncomingMedia(sock, msg) {
       if (!buffer?.length) throw new Error('empty buffer')
 
       const caption = `📥 from ${senderName}${media.caption ? `\n\n${media.caption}` : ''}`
-      if (type === 'imageMessage') await sendToSelf(sock, { image: buffer, caption })
-      else if (type === 'videoMessage') await sendToSelf(sock, { video: buffer, caption })
-      else if (type === 'audioMessage') {
+      if (type === 'imageMessage') {
+        await sendToSelf(sock, { image: buffer, caption })
+      } else if (type === 'videoMessage') {
+        await sendToSelf(sock, { video: buffer, caption })
+      } else if (type === 'audioMessage') {
         await sendToSelf(sock, { audio: buffer, mimetype: media.mimetype || 'audio/ogg; codecs=opus', ptt: !!media.ptt })
         await sendToSelf(sock, { text: caption })
       } else if (type === 'documentMessage') {
@@ -136,7 +145,8 @@ async function handleIncomingMedia(sock, msg) {
 }
 
 async function handleVVCommand(sock, msg) {
-  const ctx = msg.message?.extendedTextMessage?.contextInfo ||
+  const ctx =
+    msg.message?.extendedTextMessage?.contextInfo ||
     msg.message?.imageMessage?.contextInfo ||
     msg.message?.videoMessage?.contextInfo ||
     msg.message?.stickerMessage?.contextInfo
@@ -161,13 +171,25 @@ async function handleVVCommand(sock, msg) {
 
   const target = all.find(x => hasDownloadKeys(x.media)) || all[0]
   try {
-    const buffer = await downloadMedia(sock, { id: ctx.stanzaId, remoteJid: msg.key.remoteJid, participant: ctx.participant, fromMe: false }, source, target.media, target.type)
+    const buffer = await downloadMedia(
+      sock,
+      { id: ctx.stanzaId, remoteJid: msg.key.remoteJid, participant: ctx.participant, fromMe: false },
+      source,
+      target.media,
+      target.type
+    )
     if (!buffer?.length) throw new Error('empty')
-    const caption = `✅ VV recovered`
-    if (target.type === 'imageMessage') await sock.sendMessage(msg.key.remoteJid, { image: buffer, caption }, { quoted: msg })
-    else if (target.type === 'videoMessage') await sock.sendMessage(msg.key.remoteJid, { video: buffer, caption }, { quoted: msg })
-    else if (target.type === 'audioMessage') await sock.sendMessage(msg.key.remoteJid, { audio: buffer, ptt: !!target.media.ptt }, { quoted: msg })
-    else if (target.type === 'documentMessage') await sock.sendMessage(msg.key.remoteJid, { document: buffer, fileName: target.media.fileName || 'file', caption }, { quoted: msg })
+
+    const caption = '✅ VV recovered'
+    if (target.type === 'imageMessage') {
+      await sock.sendMessage(msg.key.remoteJid, { image: buffer, caption }, { quoted: msg })
+    } else if (target.type === 'videoMessage') {
+      await sock.sendMessage(msg.key.remoteJid, { video: buffer, caption }, { quoted: msg })
+    } else if (target.type === 'audioMessage') {
+      await sock.sendMessage(msg.key.remoteJid, { audio: buffer, ptt: !!target.media.ptt }, { quoted: msg })
+    } else if (target.type === 'documentMessage') {
+      await sock.sendMessage(msg.key.remoteJid, { document: buffer, fileName: target.media.fileName || 'file', caption }, { quoted: msg })
+    }
   } catch (e) {
     await sock.sendMessage(msg.key.remoteJid, { text: `❌ ${e.message}` }, { quoted: msg })
   }
@@ -178,9 +200,17 @@ async function handleCommand(sock, msg) {
   const text = (msg.message?.conversation || msg.message?.extendedTextMessage?.text || '').trim()
   if (!text.startsWith(PREFIX)) return
   const [cmd] = text.slice(PREFIX.length).split(/\s+/)
-  if (cmd === 'vv') await handleVVCommand(sock, msg)
-  else if (cmd === 'vvoff') { settings.autoViewOnce = false; saveSettings(); await sock.sendMessage(msg.key.remoteJid, { text: 'Auto VV OFF' }, { quoted: msg }) }
-  else if (cmd === 'vvon') { settings.autoViewOnce = true; saveSettings(); await sock.sendMessage(msg.key.remoteJid, { text: 'Auto VV ON' }, { quoted: msg }) }
+  if (cmd === 'vv') {
+    await handleVVCommand(sock, msg)
+  } else if (cmd === 'vvoff') {
+    settings.autoViewOnce = false
+    saveSettings()
+    await sock.sendMessage(msg.key.remoteJid, { text: 'Auto VV OFF' }, { quoted: msg })
+  } else if (cmd === 'vvon') {
+    settings.autoViewOnce = true
+    saveSettings()
+    await sock.sendMessage(msg.key.remoteJid, { text: 'Auto VV ON' }, { quoted: msg })
+  }
 }
 
 async function connect() {
@@ -220,7 +250,9 @@ async function connect() {
           lines.push(line)
         }
         console.log(lines.join('\n'))
-      } catch { console.log(qr) }
+      } catch {
+        console.log(qr)
+      }
       console.log('\nWhatsApp → Linked Devices\n')
     }
 
@@ -230,7 +262,10 @@ async function connect() {
 
     if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode
-      if (code === DisconnectReason.loggedOut) { console.log('logged out'); return }
+      if (code === DisconnectReason.loggedOut) {
+        console.log('logged out')
+        return
+      }
       setTimeout(() => connect().catch(e => console.error('reconnect:', e)), 5000)
     }
   })
@@ -252,4 +287,7 @@ async function connect() {
   })
 }
 
-connect().catch(e => { console.error('FATAL:', e); process.exitCode = 1 })
+connect().catch(e => {
+  console.error('FATAL:', e)
+  process.exitCode = 1
+})
