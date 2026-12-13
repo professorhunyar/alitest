@@ -7,7 +7,7 @@ import makeWASocket, {
   fetchLatestBaileysVersion,
   normalizeMessageContent,
   Browsers
-} from '@whiskeysockets/baileys'
+} from '@qadeer-xtech/stablebail'
 import pino from 'pino'
 import QRCode from 'qrcode'
 import fs from 'node:fs'
