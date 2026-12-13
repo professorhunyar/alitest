@@ -193,7 +193,7 @@ async function connect() {
     logger,
     printQRInTerminal: false,
     markOnlineOnConnect: false,
-    browser: Browsers.androidPhone('Chrome'),
+   browser: ['Chrome', 'Android', '15'],
     getMessage: async (key) => messageCache.get(key?.id) || undefined
   })
 
